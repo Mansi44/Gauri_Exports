@@ -1,10 +1,11 @@
 import React from 'react';
 import { ArrowUp, Mail, Phone, MapPin } from 'lucide-react';
-import { CONTACT_PLACEHOLDERS } from '../data/content';
+import { CONTACT_PLACEHOLDERS, BRASS_DECOR_SUBCATEGORIES, PRODUCTS_DATA } from '../data/content';
+import type { ProductCategoryType, BrassDecorSubcategory } from '../types';
 import './Footer.css';
 
 interface FooterProps {
-  onSelectCategory?: (category: 'bathtubs' | 'brass-decor') => void;
+  onSelectCategory?: (category: ProductCategoryType, subcategory?: BrassDecorSubcategory | 'all') => void;
   onOpenQuote?: () => void;
 }
 
@@ -13,15 +14,19 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenQuote })
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCategoryClick = (category: 'bathtubs' | 'brass-decor') => {
+  const handleCategoryClick = (category: ProductCategoryType, subcategory?: BrassDecorSubcategory | 'all') => {
     if (onSelectCategory) {
-      onSelectCategory(category);
+      onSelectCategory(category, subcategory ?? 'all');
     }
-    const el = document.getElementById(category);
+    const el = document.getElementById(category) || document.getElementById('catalogue');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  const availableSubcategories = BRASS_DECOR_SUBCATEGORIES.filter((sub) =>
+    PRODUCTS_DATA.some((p) => p.category === 'brass-decor' && p.subcategory === sub.id)
+  );
 
   return (
     <footer id="contact-us" className="site-footer">
@@ -31,13 +36,13 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenQuote })
           <div className="footer-col-brand">
             <a href="#home" className="footer-wordmark">
               <span className="footer-title">GAURI EXPORTS</span>
-              <span className="footer-subtitle">Bathtubs & Brass Décor</span>
+              <span className="footer-subtitle">Bathtubs · Basins · Brass Décor</span>
             </a>
 
             <p className="footer-brand-desc">
               Manufacturer and exporter of handcrafted copper and brass freestanding bathtubs,
-              architectural planters, and decorative brass objects for residential and hospitality
-              spaces.
+              artisan wash basins, and architectural decorative brassware for luxury residential and
+              hospitality projects worldwide.
             </p>
           </div>
 
@@ -56,14 +61,23 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenQuote })
                   className="footer-link footer-btn-link"
                   onClick={() => handleCategoryClick('bathtubs')}
                 >
-                  Bathtubs
+                  Luxury Bathtubs
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   className="footer-link footer-btn-link"
-                  onClick={() => handleCategoryClick('brass-decor')}
+                  onClick={() => handleCategoryClick('wash-basins')}
+                >
+                  Wash Basins
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="footer-link footer-btn-link"
+                  onClick={() => handleCategoryClick('brass-decor', 'all')}
                 >
                   Brass Décor
                 </button>
@@ -85,24 +99,23 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenQuote })
             </ul>
           </div>
 
-          {/* Core Metal Offerings */}
+          {/* Core Metal Offerings & Subcategories */}
           <div className="footer-col">
-            <h4 className="footer-col-title">Products & Finishes</h4>
+            <h4 className="footer-col-title">Brass Décor Collections</h4>
             <ul className="footer-links-list">
+              {availableSubcategories.map((sub) => (
+                <li key={sub.id}>
+                  <button
+                    type="button"
+                    className="footer-link footer-btn-link"
+                    onClick={() => handleCategoryClick('brass-decor', sub.id)}
+                  >
+                    {sub.label}
+                  </button>
+                </li>
+              ))}
               <li>
-                <span className="footer-spec-item">Solid Brass Bathtubs</span>
-              </li>
-              <li>
-                <span className="footer-spec-item">Hand-Hammered Copper Tubs</span>
-              </li>
-              <li>
-                <span className="footer-spec-item">Architectural Brass Planters</span>
-              </li>
-              <li>
-                <span className="footer-spec-item">Decorative Brass Urns & Vessels</span>
-              </li>
-              <li>
-                <span className="footer-spec-item">Custom Sizing & Patinas</span>
+                <span className="footer-spec-item">Custom Sizing & Patinas Available</span>
               </li>
             </ul>
           </div>
@@ -155,4 +168,3 @@ export const Footer: React.FC<FooterProps> = ({ onSelectCategory, onOpenQuote })
     </footer>
   );
 };
-

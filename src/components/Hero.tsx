@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { ProductCategoryType } from '../types';
+import type { ProductCategoryType, BrassDecorSubcategory } from '../types';
 import './Hero.css';
 
 interface HeroProps {
-  onSelectCategory: (category: ProductCategoryType) => void;
+  onSelectCategory: (category: ProductCategoryType, subcategory?: BrassDecorSubcategory | 'all') => void;
 }
 
 export const Hero: React.FC<HeroProps> = ({ onSelectCategory }) => {
   const [imageError, setImageError] = useState(false);
 
   const handleCategoryClick = (category: ProductCategoryType) => {
-    onSelectCategory(category);
-    const el = document.getElementById(category);
+    onSelectCategory(category, 'all');
+    const el = document.getElementById(category) || document.getElementById('catalogue');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
@@ -34,9 +34,9 @@ export const Hero: React.FC<HeroProps> = ({ onSelectCategory }) => {
           <span className="accent-line" aria-hidden="true"></span>
 
           <p className="hero-description">
-            We specialize in handcrafted freestanding copper and brass bathtubs alongside sculpted
-            brass decorative pieces, bringing warmth and timeless elegance to bespoke residential
-            and hospitality interiors.
+            We specialize in handcrafted freestanding copper and brass bathtubs, artisan countertop
+            wash basins, and sculpted brass decorative pieces, bringing warmth and timeless elegance
+            to bespoke residential and hospitality interiors.
           </p>
 
           <div className="hero-actions">
@@ -50,10 +50,17 @@ export const Hero: React.FC<HeroProps> = ({ onSelectCategory }) => {
             </button>
             <button
               type="button"
+              className="btn btn-outline"
+              onClick={() => handleCategoryClick('wash-basins')}
+            >
+              Wash Basins
+            </button>
+            <button
+              type="button"
               className="btn btn-outline-brass"
               onClick={() => handleCategoryClick('brass-decor')}
             >
-              Explore Brass Décor
+              Brass Décor
             </button>
           </div>
         </div>
@@ -71,7 +78,7 @@ export const Hero: React.FC<HeroProps> = ({ onSelectCategory }) => {
             ) : (
               <div className="hero-fallback">
                 <span className="fallback-symbol">GAURI EXPORTS</span>
-                <span className="fallback-text">Luxury Bathtubs & Brass Décor</span>
+                <span className="fallback-text">Luxury Bathtubs · Basins · Brass Décor</span>
               </div>
             )}
             <div className="hero-image-caption">
@@ -84,4 +91,3 @@ export const Hero: React.FC<HeroProps> = ({ onSelectCategory }) => {
     </section>
   );
 };
-

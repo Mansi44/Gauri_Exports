@@ -1,16 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
-import type { ProductCategoryType } from '../types';
+import React, { useState, useEffect, useRef } from 'react';
+import { Menu, X, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { BRASS_DECOR_SUBCATEGORIES, PRODUCTS_DATA } from '../data/content';
+import type { ProductCategoryType, BrassDecorSubcategory } from '../types';
 import './Navbar.css';
 
 interface NavbarProps {
-  onSelectCategory?: (category: ProductCategoryType) => void;
+  onSelectCategory?: (category: ProductCategoryType, subcategory?: BrassDecorSubcategory | 'all') => void;
   onOpenQuote: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory, onOpenQuote }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopDropdownOpen, setDesktopDropdownOpen] = useState(false);
+  const [mobileDecorExpanded, setMobileDecorExpanded] = useState(false);
+  const dropdownRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -21,14 +25,35 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory, onOpenQuote })
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const closeMenu = () => setMobileMenuOpen(false);
+  // Close desktop dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDesktopDropdownOpen(false);
+      }
+    };
 
-  const handleCategoryNav = (cat: ProductCategoryType) => {
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const closeMenu = () => {
+    setMobileMenuOpen(false);
+    setDesktopDropdownOpen(false);
+    setMobileDecorExpanded(false);
+  };
+
+  // Only show subcategories for products actually present in the catalogue
+  const availableSubcategories = BRASS_DECOR_SUBCATEGORIES.filter((sub) =>
+    PRODUCTS_DATA.some((p) => p.category === 'brass-decor' && p.subcategory === sub.id)
+  );
+
+  const handleCategoryNav = (cat: ProductCategoryType, sub?: BrassDecorSubcategory | 'all') => {
     if (onSelectCategory) {
-      onSelectCategory(cat);
+      onSelectCategory(cat, sub ?? 'all');
     }
     closeMenu();
-    const el = document.getElementById(cat);
+    const el = document.getElementById(cat) || document.getElementById('catalogue');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
@@ -40,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory, onOpenQuote })
         {/* Brand Wordmark */}
         <a href="#home" className="brand-wordmark" onClick={closeMenu}>
           <span className="brand-title">GAURI EXPORTS</span>
-          <span className="brand-subtitle">Bathtubs & Brass Décor</span>
+          <span className="brand-subtitle">Bathtubs · Basins · Brass Décor</span>
         </a>
 
         {/* Desktop Navigation */}
@@ -51,6 +76,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory, onOpenQuote })
                 Home
               </a>
             </li>
+
+            {/* 1. Luxury Bathtubs */}
             <li>
               <button
                 type="button"
@@ -60,15 +87,71 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory, onOpenQuote })
                 Bathtubs
               </button>
             </li>
+
+            {/* 2. Wash Basins */}
             <li>
               <button
                 type="button"
                 className="nav-link nav-link-btn"
-                onClick={() => handleCategoryNav('brass-decor')}
+                onClick={() => handleCategoryNav('wash-basins')}
               >
-                Brass Décor
+                Wash Basins
               </button>
             </li>
+
+            {/* 3. Brass Décor with Dropdown */}
+            <li
+              className="nav-item-dropdown"
+              ref={dropdownRef}
+              onMouseEnter={() => setDesktopDropdownOpen(true)}
+              onMouseLeave={() => setDesktopDropdownOpen(false)}
+            >
+              <button
+                type="button"
+                className="nav-link nav-link-btn dropdown-trigger-btn"
+                aria-expanded={desktopDropdownOpen}
+                aria-haspopup="true"
+                onClick={() => {
+                  setDesktopDropdownOpen((prev) => !prev);
+                  handleCategoryNav('brass-decor', 'all');
+                }}
+              >
+                Brass Décor
+                <ChevronDown
+                  size={14}
+                  className={`dropdown-chevron ${desktopDropdownOpen ? 'is-flipped' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {desktopDropdownOpen && (
+                <ul className="desktop-dropdown-menu" role="menu">
+                  <li role="none">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dropdown-item dropdown-item-all"
+                      onClick={() => handleCategoryNav('brass-decor', 'all')}
+                    >
+                      All Brass Décor
+                    </button>
+                  </li>
+                  {availableSubcategories.map((sub) => (
+                    <li key={sub.id} role="none">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="dropdown-item"
+                        onClick={() => handleCategoryNav('brass-decor', sub.id)}
+                      >
+                        {sub.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+
             <li>
               <a href="#about-us" className="nav-link">
                 About Us
@@ -120,24 +203,80 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory, onOpenQuote })
                   Home
                 </a>
               </li>
+
+              {/* 1. Bathtubs */}
               <li>
                 <button
                   type="button"
                   className="mobile-nav-link mobile-nav-btn"
                   onClick={() => handleCategoryNav('bathtubs')}
                 >
-                  Bathtubs
+                  Luxury Bathtubs
                 </button>
               </li>
+
+              {/* 2. Wash Basins */}
               <li>
                 <button
                   type="button"
                   className="mobile-nav-link mobile-nav-btn"
-                  onClick={() => handleCategoryNav('brass-decor')}
+                  onClick={() => handleCategoryNav('wash-basins')}
                 >
-                  Brass Décor
+                  Wash Basins
                 </button>
               </li>
+
+              {/* 3. Brass Décor with Accordion / Expandable Submenu */}
+              <li className="mobile-nav-item-expandable">
+                <div className="mobile-nav-expand-row">
+                  <button
+                    type="button"
+                    className="mobile-nav-link mobile-nav-btn"
+                    onClick={() => handleCategoryNav('brass-decor', 'all')}
+                  >
+                    Brass Décor
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-expand-toggle"
+                    aria-label={mobileDecorExpanded ? 'Collapse Brass Décor categories' : 'Expand Brass Décor categories'}
+                    aria-expanded={mobileDecorExpanded}
+                    onClick={() => setMobileDecorExpanded(!mobileDecorExpanded)}
+                  >
+                    <ChevronDown
+                      size={18}
+                      className={`mobile-chevron ${mobileDecorExpanded ? 'is-flipped' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+
+                {mobileDecorExpanded && (
+                  <ul className="mobile-submenu" aria-label="Brass Décor subcategories">
+                    <li>
+                      <button
+                        type="button"
+                        className="mobile-subnav-btn"
+                        onClick={() => handleCategoryNav('brass-decor', 'all')}
+                      >
+                        All Brass Décor
+                      </button>
+                    </li>
+                    {availableSubcategories.map((sub) => (
+                      <li key={sub.id}>
+                        <button
+                          type="button"
+                          className="mobile-subnav-btn"
+                          onClick={() => handleCategoryNav('brass-decor', sub.id)}
+                        >
+                          {sub.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+
               <li>
                 <a href="#about-us" className="mobile-nav-link" onClick={closeMenu}>
                   About Us
@@ -169,4 +308,3 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory, onOpenQuote })
     </header>
   );
 };
-

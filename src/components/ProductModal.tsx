@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Sparkles, SlidersHorizontal, Package, ShieldCheck, ArrowRight, Bath } from 'lucide-react';
-import type { Product } from '../types';
+import { X, SlidersHorizontal, Package, ShieldCheck, ArrowRight, Bath, Droplets, Sparkles } from 'lucide-react';
+import type { Product, ProductCategoryType } from '../types';
 import './ProductModal.css';
 
 interface ProductModalProps {
@@ -33,6 +33,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   }, [product, onClose]);
 
   if (!product) return null;
+
+  const renderFallbackIcon = (category: ProductCategoryType) => {
+    switch (category) {
+      case 'bathtubs':
+        return <Bath size={48} className="modal-fallback-icon" aria-hidden="true" />;
+      case 'wash-basins':
+        return <Droplets size={48} className="modal-fallback-icon" aria-hidden="true" />;
+      case 'brass-decor':
+      default:
+        return <Sparkles size={48} className="modal-fallback-icon" aria-hidden="true" />;
+    }
+  };
 
   return (
     <div
@@ -67,11 +79,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               />
             ) : (
               <div className="modal-fallback">
-                {product.category === 'bathtubs' ? (
-                  <Bath size={48} className="modal-fallback-icon" />
-                ) : (
-                  <Sparkles size={48} className="modal-fallback-icon" />
-                )}
+                {renderFallbackIcon(product.category)}
                 <span>{product.name}</span>
               </div>
             )}
@@ -82,7 +90,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
           <div className="modal-details">
             <span className="eyebrow">
-              {product.categoryLabel}
+              {product.subcategoryLabel
+                ? `${product.categoryLabel} · ${product.subcategoryLabel}`
+                : product.categoryLabel}
             </span>
 
             <h3 id="modal-product-title" className="modal-title font-serif">

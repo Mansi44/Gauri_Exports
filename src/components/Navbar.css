@@ -63,7 +63,7 @@
 .nav-list {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.85rem;
   list-style: none;
 }
 
@@ -72,7 +72,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.09em;
   color: var(--color-charcoal-soft);
   position: relative;
   padding: 0.5rem 0;
@@ -104,6 +104,82 @@
 .nav-link:focus-visible {
   outline: 2px solid var(--color-brass);
   outline-offset: 4px;
+}
+
+/* Desktop Dropdown for Brass Décor */
+.nav-item-dropdown {
+  position: relative;
+}
+
+.dropdown-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dropdown-chevron {
+  transition: transform var(--transition-fast);
+  color: var(--color-brass-dark);
+}
+
+.dropdown-chevron.is-flipped {
+  transform: rotate(180deg);
+}
+
+.desktop-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--color-ivory);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-modal);
+  min-width: 240px;
+  list-style: none;
+  padding: 0.5rem 0;
+  margin: 0.25rem 0 0 0;
+  z-index: 1050;
+  animation: dropdownFade 0.2s ease-out;
+}
+
+@keyframes dropdownFade {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.dropdown-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 1.15rem;
+  background: none;
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: var(--color-charcoal-soft);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus-visible {
+  background-color: var(--color-beige-subtle);
+  color: var(--color-charcoal-pure);
+  outline: none;
+}
+
+.dropdown-item-all {
+  font-weight: 700;
+  color: var(--color-brass-dark);
+  border-bottom: 1px solid var(--border-light);
+  margin-bottom: 0.25rem;
 }
 
 /* Actions */
@@ -204,7 +280,68 @@
   color: var(--color-brass-dark);
 }
 
+/* Mobile Expandable Brass Décor Accordion */
+.mobile-nav-item-expandable {
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 0.5rem;
+}
+
+.mobile-nav-item-expandable .mobile-nav-link {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.mobile-nav-expand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mobile-expand-toggle {
+  background: none;
+  border: none;
+  padding: 0.5rem;
+  color: var(--color-charcoal-pure);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-chevron {
+  transition: transform var(--transition-fast);
+}
+
+.mobile-chevron.is-flipped {
+  transform: rotate(180deg);
+}
+
+.mobile-submenu {
+  list-style: none;
+  padding: 0.5rem 0 0.5rem 1rem;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-left: 2px solid var(--color-brass);
+}
+
+.mobile-subnav-btn {
+  background: none;
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  color: var(--color-charcoal-muted);
+  text-align: left;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.mobile-subnav-btn:hover,
+.mobile-subnav-btn:focus-visible {
+  color: var(--color-charcoal-pure);
+}
+
 .mobile-drawer-footer {
   margin-top: 2.5rem;
 }
-

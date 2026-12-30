@@ -15,7 +15,7 @@
 
 .catalogue-header {
   text-align: center;
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto clamp(2.5rem, 4vw, 3.5rem);
   display: flex;
   flex-direction: column;
@@ -72,6 +72,86 @@
   background-color: var(--color-charcoal-pure);
   color: var(--color-brass-light);
   border-color: var(--color-charcoal-pure);
+}
+
+/* Subcategory Filter Bar (Brass Décor) */
+.subcategory-filter-wrapper {
+  margin-top: 1.25rem;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--color-beige-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xs);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  animation: fadeIn 0.25s ease-out;
+  width: 100%;
+  max-width: 760px;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.subcategory-filter-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-brass-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.subcat-filter-icon {
+  color: var(--color-brass);
+}
+
+.subcategory-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.subcat-pill {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-xs);
+  background-color: #FFFFFF;
+  color: var(--color-charcoal-soft);
+  border: 1px solid var(--border-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.subcat-pill:hover {
+  background-color: var(--color-beige-deep);
+  color: var(--color-charcoal-pure);
+  border-color: var(--color-brass);
+}
+
+.subcat-pill:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
+}
+
+.subcat-pill.is-active {
+  background-color: var(--color-brass);
+  color: #FFFFFF;
+  border-color: var(--color-brass);
+  font-weight: 700;
 }
 
 /* Grid Layout with Equal Heights */
@@ -307,3 +387,12 @@
   gap: 0.35rem;
 }
 
+.no-products-notice {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--color-charcoal-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}

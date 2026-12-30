@@ -1,10 +1,24 @@
-export type ProductCategoryType = 'bathtubs' | 'brass-decor';
+export type ProductCategoryType = 'bathtubs' | 'wash-basins' | 'brass-decor';
+
+export type BrassDecorSubcategory =
+  | 'decorative-mirrors'
+  | 'hanging-lamps'
+  | 'vases-urns'
+  | 'bowls-centrepieces'
+  | 'sculptures-objects';
+
+export interface BrassDecorSubcategoryMeta {
+  id: BrassDecorSubcategory;
+  label: string;
+}
 
 export interface Product {
   id: string;
   name: string;
   category: ProductCategoryType;
   categoryLabel: string;
+  subcategory?: BrassDecorSubcategory;
+  subcategoryLabel?: string;
   tagline: string;
   shortDescription: string;
   fullDescription: string;
@@ -21,12 +35,21 @@ export interface Product {
 export interface EnquiryFormState {
   fullName: string;
   email: string;
-  interestCategory: ProductCategoryType | 'both' | 'custom';
+  interestCategory: ProductCategoryType | 'all' | 'custom';
+  decorSubcategory?: BrassDecorSubcategory | 'all';
   quantity: string;
   message: string;
   company?: string;
   country?: string;
   productName?: string;
+}
+
+export type SubmissionStatus = 'idle' | 'submitting' | 'success' | 'error';
+
+export interface SubmissionResponse {
+  success: boolean;
+  message: string;
+  needsActivation?: boolean;
 }
 
 export interface ContactInfoPlaceholder {
@@ -35,4 +58,3 @@ export interface ContactInfoPlaceholder {
   phonePlaceholder: string;
   addressPlaceholder: string;
 }
-

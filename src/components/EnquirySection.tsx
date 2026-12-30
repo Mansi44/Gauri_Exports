@@ -1,22 +1,26 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
-import { CONTACT_PLACEHOLDERS } from '../data/content';
-import type { EnquiryFormState, ProductCategoryType } from '../types';
+import { Mail, Phone, MapPin, Send, CheckCircle2, AlertCircle, RefreshCw, Info } from 'lucide-react';
+import { CONTACT_PLACEHOLDERS, BRASS_DECOR_SUBCATEGORIES, PRODUCTS_DATA } from '../data/content';
+import { submitEnquiry, FORMSUBMIT_RECIPIENT_EMAIL } from '../services/enquiryService';
+import type { EnquiryFormState, ProductCategoryType, BrassDecorSubcategory, SubmissionStatus } from '../types';
 import './EnquirySection.css';
 
 interface EnquirySectionProps {
   initialProductName?: string;
-  initialCategory?: ProductCategoryType | 'both' | 'custom';
+  initialCategory?: ProductCategoryType | 'all' | 'custom';
+  initialSubcategory?: BrassDecorSubcategory | 'all';
 }
 
 export const EnquirySection: React.FC<EnquirySectionProps> = ({
   initialProductName = '',
-  initialCategory = 'both',
+  initialCategory = 'all',
+  initialSubcategory = 'all',
 }) => {
   const [formData, setFormData] = useState<EnquiryFormState>({
     fullName: '',
     email: '',
     interestCategory: initialCategory,
+    decorSubcategory: initialSubcategory,
     quantity: '1',
     message: '',
     company: '',
@@ -24,8 +28,18 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
     productName: initialProductName,
   });
 
+  // Anti-spam honeypot (kept hidden from human visitors)
+  const [honeypot, setHoneypot] = useState('');
+
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submittedData, setSubmittedData] = useState<EnquiryFormState | null>(null);
+  const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>('idle');
+  const [serverMessage, setServerMessage] = useState('');
+  const [submittedSnapshot, setSubmittedSnapshot] = useState<EnquiryFormState | null>(null);
+
+  // Derive available subcategories present in data
+  const availableSubcategories = BRASS_DECOR_SUBCATEGORIES.filter((sub) =>
+    PRODUCTS_DATA.some((p) => p.category === 'brass-decor' && p.subcategory === sub.id)
+  );
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -60,7 +74,14 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === 'interestCategory' && value !== 'brass-decor') {
+        next.decorSubcategory = 'all';
+      }
+      return next;
+    });
+
     if (errors[name]) {
       setErrors((prev) => {
         const updated = { ...prev };
@@ -70,46 +91,57 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
 
-    // Capture submitted data for preview display
-    setSubmittedData({ ...formData });
+    setSubmissionStatus('submitting');
+    setServerMessage('');
+
+    const result = await submitEnquiry(formData, honeypot);
+
+    if (result.success) {
+      setSubmissionStatus('success');
+      setServerMessage(result.message);
+      setSubmittedSnapshot({ ...formData });
+    } else {
+      setSubmissionStatus('error');
+      setServerMessage(result.message);
+    }
   };
 
   const handleReset = () => {
     setFormData({
       fullName: '',
       email: '',
-      interestCategory: 'both',
+      interestCategory: 'all',
+      decorSubcategory: 'all',
       quantity: '1',
       message: '',
       company: '',
       country: '',
       productName: '',
     });
+    setHoneypot('');
     setErrors({});
-    setSubmittedData(null);
+    setSubmissionStatus('idle');
+    setServerMessage('');
+    setSubmittedSnapshot(null);
   };
 
-  // Generate mailto link so user can immediately send an inquiry via their desktop/mobile email client
-  const generateMailtoLink = () => {
-    if (!submittedData) return '#';
-    const subject = encodeURIComponent(
-      `Inquiry: ${submittedData.productName || submittedData.interestCategory} - ${submittedData.fullName}`
-    );
-    const body = encodeURIComponent(
-      `Name: ${submittedData.fullName}\n` +
-      `Email: ${submittedData.email}\n` +
-      `Company: ${submittedData.company || 'N/A'}\n` +
-      `Country: ${submittedData.country || 'N/A'}\n` +
-      `Category: ${submittedData.interestCategory}\n` +
-      `Product: ${submittedData.productName || 'General Inquiry'}\n` +
-      `Quantity: ${submittedData.quantity}\n\n` +
-      `Message / Requirements:\n${submittedData.message}\n`
-    );
-    return `mailto:export@gauriexports.com?subject=${subject}&body=${body}`;
+  const formatCategoryDisplay = (item: EnquiryFormState) => {
+    if (item.productName) return item.productName;
+    if (item.interestCategory === 'bathtubs') return 'Luxury Bathtubs';
+    if (item.interestCategory === 'wash-basins') return 'Wash Basins';
+    if (item.interestCategory === 'brass-decor') {
+      if (item.decorSubcategory && item.decorSubcategory !== 'all') {
+        const sub = BRASS_DECOR_SUBCATEGORIES.find((s) => s.id === item.decorSubcategory);
+        return `Brass Décor · ${sub?.label || item.decorSubcategory}`;
+      }
+      return 'Brass Décor (All Collections)';
+    }
+    if (item.interestCategory === 'all') return 'Full Architectural Catalogue';
+    return 'Custom Architectural Requirement';
   };
 
   return (
@@ -119,17 +151,18 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
           {/* Left Column: Direct Contact & Information */}
           <div className="enquiry-info-pane">
             <span className="eyebrow">Customer & Trade Inquiries</span>
-            <h2 id="enquiry-heading" className="enquiry-title">
+            <h2 id="enquiry-heading" className="enquiry-title font-serif">
               Request a Quotation
             </h2>
             <span className="accent-line" aria-hidden="true"></span>
             <p className="enquiry-lead">
-              Interested in our bathtubs or decorative brassware? Complete the form to receive
-              product dimensions, finish options, and estimated pricing tailored to your quantity.
+              Interested in our freestanding bathtubs, artisan wash basins, or decorative brassware?
+              Complete the form below to receive product dimensions, finish options, and tailored
+              quotations routed directly to our export desk.
             </p>
 
             <div className="contact-details-box">
-              <h4 className="contact-box-title">Contact Placeholders</h4>
+              <h4 className="contact-box-title">Contact Channels</h4>
               <p className="contact-box-disclaimer">
                 The following direct contact details are placeholders pending official company verification:
               </p>
@@ -150,56 +183,43 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
               </div>
             </div>
 
-            <div className="backend-notice-box">
-              <div className="notice-header">
-                <AlertCircle size={16} className="notice-icon" aria-hidden="true" />
-                <strong>Website Integration Notice</strong>
+            <div className="submission-channel-box">
+              <div className="channel-box-header">
+                <Info size={16} className="channel-box-icon" aria-hidden="true" />
+                <strong>Direct Enquiry Dispatch</strong>
               </div>
-              <p className="notice-body">
-                This website currently operates in front-end preview mode. Form submissions validate
-                locally in the browser. A real backend service or email API (such as EmailJS,
-                Formspree, or custom webhook) is required to route inquiries directly to your inbox.
+              <p className="channel-box-body">
+                Form submissions are dispatched directly to our sales inbox (<code>{FORMSUBMIT_RECIPIENT_EMAIL}</code>)
+                via FormSubmit service integration with built-in spam protection.
               </p>
             </div>
           </div>
 
-          {/* Right Column: Clean, Streamlined Form */}
+          {/* Right Column: Form Card */}
           <div className="enquiry-form-pane">
             <div className="form-card">
-              {submittedData ? (
+              {submissionStatus === 'success' && submittedSnapshot ? (
                 <div className="submission-success" role="status" aria-live="polite">
                   <CheckCircle2 size={44} className="success-icon" />
-                  <h3 className="success-heading font-serif">Inquiry Validated</h3>
+                  <h3 className="success-heading font-serif">Inquiry Submitted</h3>
                   <p className="success-summary">
-                    Thank you, <strong>{submittedData.fullName}</strong>. Your inquiry for{' '}
-                    <strong>
-                      {submittedData.productName || submittedData.interestCategory}
-                    </strong>{' '}
-                    (Quantity: {submittedData.quantity}) has been captured in preview mode.
+                    Thank you, <strong>{submittedSnapshot.fullName}</strong>. Your quotation request for{' '}
+                    <strong>{formatCategoryDisplay(submittedSnapshot)}</strong>{' '}
+                    (Quantity: {submittedSnapshot.quantity}) has been submitted successfully.
                   </p>
 
                   <div className="success-data-box">
-                    <p><strong>Email:</strong> {submittedData.email}</p>
-                    {submittedData.company && <p><strong>Company:</strong> {submittedData.company}</p>}
-                    {submittedData.country && <p><strong>Country:</strong> {submittedData.country}</p>}
-                    <p><strong>Notes:</strong> {submittedData.message}</p>
+                    <p><strong>Contact Email:</strong> {submittedSnapshot.email}</p>
+                    {submittedSnapshot.company && <p><strong>Company:</strong> {submittedSnapshot.company}</p>}
+                    {submittedSnapshot.country && <p><strong>Destination:</strong> {submittedSnapshot.country}</p>}
+                    <p><strong>Message / Notes:</strong> {submittedSnapshot.message}</p>
                   </div>
 
-                  <p className="integration-reminder">
-                    * Backend / email service connection is required for live delivery. In the meantime,
-                    you can launch your email client to send this message directly:
+                  <p className="delivery-note">
+                    {serverMessage || 'Your enquiry has been dispatched. Our team will review your specifications and follow up at your provided email.'}
                   </p>
 
                   <div className="success-actions">
-                    <a
-                      href={generateMailtoLink()}
-                      className="btn btn-brass"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Send via Email App
-                      <ExternalLink size={14} aria-hidden="true" />
-                    </a>
                     <button
                       type="button"
                       className="btn btn-outline"
@@ -218,6 +238,30 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                     </p>
                   </div>
 
+                  {/* Submission Error Banner */}
+                  {submissionStatus === 'error' && (
+                    <div className="form-error-banner" role="alert">
+                      <AlertCircle size={18} className="error-banner-icon" aria-hidden="true" />
+                      <div className="error-banner-text">
+                        <strong>Submission Issue:</strong> {serverMessage || 'We were unable to deliver your inquiry. Please verify your connection or retry.'}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Honeypot Spam Protection Field - Hidden from humans */}
+                  <div className="form-honeypot" aria-hidden="true">
+                    <label htmlFor="_form_honeypot_field">Leave this field blank</label>
+                    <input
+                      type="text"
+                      id="_form_honeypot_field"
+                      name="_form_honeypot_field"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
+
                   {/* Name & Email (Required) */}
                   <div className="form-row">
                     <div className="form-field">
@@ -232,6 +276,7 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                         placeholder="e.g. Sarah Jenkins"
                         value={formData.fullName}
                         onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
                         aria-required="true"
                         aria-invalid={!!errors.fullName}
                         aria-describedby={errors.fullName ? 'fullName-error' : undefined}
@@ -255,6 +300,7 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                         placeholder="e.g. sarah@example.com"
                         value={formData.email}
                         onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
                         aria-required="true"
                         aria-invalid={!!errors.email}
                         aria-describedby={errors.email ? 'email-error' : undefined}
@@ -279,11 +325,13 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                         className={`field-select ${errors.interestCategory ? 'has-error' : ''}`}
                         value={formData.interestCategory}
                         onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
                         aria-required="true"
                       >
-                        <option value="bathtubs">Bathtubs</option>
+                        <option value="bathtubs">Luxury Bathtubs</option>
+                        <option value="wash-basins">Wash Basins</option>
                         <option value="brass-decor">Brass Décor</option>
-                        <option value="both">Both Bathtubs & Brass Décor</option>
+                        <option value="all">Multiple / Full Portfolio</option>
                         <option value="custom">Custom Architectural Requirement</option>
                       </select>
                       {errors.interestCategory && (
@@ -301,6 +349,7 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                         className={`field-select ${errors.quantity ? 'has-error' : ''}`}
                         value={formData.quantity}
                         onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
                         aria-required="true"
                       >
                         <option value="1">1 Unit (Residential / Specimen)</option>
@@ -313,6 +362,30 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                       )}
                     </div>
                   </div>
+
+                  {/* Décor Subcategory Selector (Appears when Brass Décor is selected) */}
+                  {formData.interestCategory === 'brass-decor' && (
+                    <div className="form-field">
+                      <label htmlFor="decorSubcategory" className="field-label">
+                        Brass Décor Subcategory <span className="opt-tag">(Optional)</span>
+                      </label>
+                      <select
+                        id="decorSubcategory"
+                        name="decorSubcategory"
+                        className="field-select"
+                        value={formData.decorSubcategory || 'all'}
+                        onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
+                      >
+                        <option value="all">All Brass Décor Items</option>
+                        {availableSubcategories.map((sub) => (
+                          <option key={sub.id} value={sub.id}>
+                            {sub.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   {/* Optional: Specific Product Name */}
                   {formData.productName && (
@@ -327,6 +400,7 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                         className="field-input"
                         value={formData.productName}
                         onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
                       />
                     </div>
                   )}
@@ -345,6 +419,7 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                         placeholder="e.g. Jenkins Studio"
                         value={formData.company}
                         onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
                       />
                     </div>
 
@@ -360,6 +435,7 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                         placeholder="e.g. United Kingdom"
                         value={formData.country}
                         onChange={handleChange}
+                        disabled={submissionStatus === 'submitting'}
                       />
                     </div>
                   </div>
@@ -374,9 +450,10 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                       name="message"
                       rows={4}
                       className={`field-textarea ${errors.message ? 'has-error' : ''}`}
-                      placeholder="Please mention preferred finish (e.g., polished brass, hammered copper), timeline, or specific questions..."
+                      placeholder="Please mention preferred finish (e.g., polished brass, hammered copper), timeline, or specific project requirements..."
                       value={formData.message}
                       onChange={handleChange}
+                      disabled={submissionStatus === 'submitting'}
                       aria-required="true"
                       aria-invalid={!!errors.message}
                       aria-describedby={errors.message ? 'message-error' : undefined}
@@ -388,9 +465,22 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
                     )}
                   </div>
 
-                  <button type="submit" className="btn btn-primary form-submit-btn">
-                    <Send size={15} aria-hidden="true" />
-                    Submit Quote Request
+                  <button
+                    type="submit"
+                    className="btn btn-primary form-submit-btn"
+                    disabled={submissionStatus === 'submitting'}
+                  >
+                    {submissionStatus === 'submitting' ? (
+                      <>
+                        <RefreshCw size={15} className="spinner-icon" aria-hidden="true" />
+                        Transmitting Quotation Request...
+                      </>
+                    ) : (
+                      <>
+                        <Send size={15} aria-hidden="true" />
+                        Submit Quotation Request
+                      </>
+                    )}
                   </button>
                 </form>
               )}
@@ -401,4 +491,3 @@ export const EnquirySection: React.FC<EnquirySectionProps> = ({
     </section>
   );
 };
-
